@@ -14,17 +14,22 @@ Existing comments are load-bearing until proven otherwise. Don't drop one while 
 
 For larger documentation work — READMEs, runbooks, `docs/*` pages, module interface docs — use the `technical-documentation` skill rather than hand-rolling structure.
 
-## Git workflow — agents do NOT commit
+## Git workflow — agents open pull requests
 
-Agents must never run `git commit`, `git push`, `git merge`, `git rebase`, or any other mutating git command in this repo. The human operator owns all history-writing operations.
+Agents may create a branch, commit to it, push it and open a pull request. A
+human reviews and merges every pull request.
 
-What an agent should do when a change is ready:
+When a change is ready:
 
-1. Write/edit files and stage them with `git add` if helpful for pre-commit.
+1. Start from an up-to-date `main` and create a branch named
+   `<JIRA-KEY>-<slug>`, for example `PLATFORM-3992-short-description`. If the
+   checkout is on another branch, or has uncommitted changes that are not
+   yours, stop and ask the operator.
 2. Run `pre-commit run -a` (or `--files <paths>`) and fix any findings.
-3. Hand the operator a ready-to-paste commit message in a shell-safe heredoc block so they can paste it verbatim. Use this exact format:
+3. Stage only the files of this change (`git add <paths>`, not
+   `git add -A`), and commit with a conventional-commit message:
 
-   ```
+   ```bash
    git commit -m "$(cat <<'EOF'
    <type>(<scope>): <subject line under 72 chars>
 
@@ -35,13 +40,28 @@ What an agent should do when a change is ready:
    ```
 
    Rules for the message:
-   * Use a single-quoted heredoc terminator (`<<'EOF'`) so `$`, backticks, and backslashes in the body are not interpreted by the shell.
-   * Keep the subject to one line, imperative mood, ≤72 chars.
-   * Reference the Jira key (e.g. `PLATFORM-3992`) in the body.
-   * Do not include trailing whitespace on any line.
-4. Stop. Wait for the operator to paste the command, review the staged diff, and commit themselves.
+   - Use a single-quoted heredoc terminator (`<<'EOF'`) so `$`, backticks, and
+     backslashes in the body are not interpreted by the shell.
+   - Keep the subject to one line, imperative mood, ≤72 chars.
+   - Reference the Jira key (e.g. `PLATFORM-3992`) in the body.
+   - Do not include trailing whitespace on any line.
 
-Apply the same rule to `git push`, PR creation (`gh pr create`), merges, and force-pushes — surface the suggested command, never execute it.
+4. Push the branch: `git push -u origin <branch>`.
+5. Open the pull request with `gh pr create --base main`. Use the commit
+   subject as the title. In the body, say what changed, why, what you checked
+   (the commands and their results), and the Jira key. Give the operator the
+   link.
+
+Agents must never:
+
+- commit to `main` or push to it;
+- merge, approve or enable auto-merge on a pull request;
+- force-push a branch that someone else pushed to (use
+  `git push --force-with-lease` only on your own pull request branch);
+- skip hooks or signing (`--no-verify`, `--no-gpg-sign`);
+- add AI attribution to a commit or a pull request: no `Co-Authored-By:`
+  trailer for an AI tool, and no "Generated with" line;
+- delete a remote branch or tag.
 
 ## What belongs in the commit body
 
